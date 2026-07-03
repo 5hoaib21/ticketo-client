@@ -14,15 +14,30 @@ import { FaUser, FaEnvelope, FaLock, FaImage, FaGoogle } from "react-icons/fa";
 import Logo from "@/components/Logo";
 import { useForm } from "react-hook-form";
 import { authClient } from "@/lib/auth-client";
+import { uploadImage } from "@/utils/uploadImage";
+import { useRouter } from "next/navigation";
+import toast from "react-hot-toast";
 
 export default function RegisterPage() {
   const { register, handleSubmit, formState: { errors } } = useForm();
+  const router = useRouter();
 
   const onSubmit = async (data) => {
+    const imageFile = data.image[0];
+    const imageUrl = await uploadImage(imageFile);
     const { data: signUpData , error: signUpError} = await authClient.signUp.email({
-        ...data
+       email: data.email,
+       password: data.password,
+       name: data.name,
+       image: imageUrl,
+       role: data.role
     })
-    console.log(signUpData, signUpError);
+    if(signUpError) {
+      throw new Error(signUpError.message);
+    }
+    toast.success('Account created successfully');
+    router.push('/');
+    reset();
   };
 
   return (
@@ -39,35 +54,42 @@ export default function RegisterPage() {
       <CardBody className="gap-4">
         <Form onSubmit={handleSubmit(onSubmit)} className="space-y-4 w-full">
           <Label htmlFor="name">Full Name</Label>
+          {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
           <Input
             {...register("name", { required: "name is required" })}
             id="name"
             placeholder="John Doe"
             labelplacement="outside"
-            startContent={<FaUser className="text-slate-400 text-sm" />}
+            startcontent={<FaUser className="text-slate-400 text-sm" />}
             className="w-full bg-slate-900/50 border-white/10 hover:border-pink-500/50 focus-within:!border-pink-500"
           />
           <Label htmlFor="email">Email Address</Label>
+          {errors.email && <p className="text-red-500 text-sm">{errors.email.message}</p>}
           <Input
             {...register("email", { required: "email is required" })}
             id="email"
             placeholder="john@example.com"
             type="email"
             labelplacement="outside"
-            startContent={<FaEnvelope className="text-slate-400 text-sm" />}
+            startcontent={<FaEnvelope className="text-slate-400 text-sm" />}
             className="w-full bg-slate-900/50 border-white/10 hover:border-pink-500/50 focus-within:!border-pink-500"
           />
           <Label htmlFor="image">Profile Image URL</Label>
+          {errors.image && <p className="text-red-500 text-sm">{errors.image.message}</p>}
           <Input
             {...register("image", { required: "image is required" })}
+            type="file"
+            // onChange={handleImageUpload}
+            accept="image/*"
             id="image"
             placeholder="https://example.com/avatar.jpg"
             labelplacement="outside"
-            startContent={<FaImage className="text-slate-400 text-sm" />}
+            startcontent={<FaImage className="text-slate-400 text-sm" />}
             className="w-full bg-slate-900/50 border-white/10 hover:border-pink-500/50 focus-within:!border-pink-500"
           />
 
           <Label htmlFor="password">Password</Label>
+          {errors.password && <p className="text-red-500 text-sm">{errors.password.message}</p>}
           <Input
             {...register("password", {
               required: "password is required"
@@ -76,7 +98,7 @@ export default function RegisterPage() {
             placeholder="••••••••"
             type="password"
             labelplacement="outside"
-            startContent={<FaLock className="text-slate-400 text-sm" />}
+            startcontent={<FaLock className="text-slate-400 text-sm" />}
             className="w-full bg-slate-900/50 border-white/10 hover:border-pink-500/50 focus-within:!border-pink-500"
           />
 
@@ -123,6 +145,7 @@ export default function RegisterPage() {
             </Select> */}
 
                 <select
+                // {errors.role && <p className="text-red-500 text-sm">{errors.role.message}</p>}
                 id="role"
                 {...register('role', {required: 'role is required'})} className="w-full bg-slate-900/50 border-white/10 hover:border-pink-500/50 focus-within:!border-pink-500 p-3">
                     <option value="attendee">Attendee</option>
@@ -152,7 +175,7 @@ export default function RegisterPage() {
           variant="bordered"
           className="w-full border-white/10 hover:bg-white/5 hover:border-white/20 text-white font-semibold h-11"
           radius="lg"
-          startContent={<FaGoogle className="text-pink-500" />}
+          startcontent={<FaGoogle className="text-pink-500" />}
         >
           Google OAuth
         </Button>
